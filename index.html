@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>洛阳桥 · 千年海丝数字档案</title>
+    <!-- 引入字体 (现代 + 宋体气质) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    <!-- 引入 Font Awesome 6(免费图标库) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- 引入 ECharts -->
+    <script src="js/echarts.min.js"></script>
+    <!-- 引入 Three.js 和 GLTFLoader -->
+    <script src="js/three.min.js"></script>
+    <script src="js/GLTFLoader.js"></script>
+    <!-- 引入 Draco 解码器 (本地文件) -->
+    <script src="js/DRACOLoader.js"></script>
+    <script src="js/draco/draco_decoder.js"></script>
+    <script src="js/draco/draco_wasm_wrapper.js"></script>
+    <!-- 引入 Model Viewer (用于石将军3D展示) -->
+    <script src="js/model-viewer.min.js"></script>
+    <!-- 引入样式文件 (外置) -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/map-modules.css">
+
+</head>
+<body>
+<body>
+
+    <!-- 左侧固定导航/信息面板 (闽南红砖质感) -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area">
+            <i class="fas fa-bridge-water" style="font-size: 2rem; color: #f5e6d3;"></i>
+            <h1>洛阳桥<br><span>ARQ·千年记</span></h1>
+        </div>
+        <nav class="nav-menu">
+            <ul>
+                <li class="active" data-panel="panel1"><i class="fas fa-map"></i> 千年时空</li>
+                <li data-panel="panel2"><i class="fas fa-microscope"></i> 解码匠心</li>
+                <li data-panel="panel3"><i class="fas fa-monument"></i> 石上史诗</li>
+                <li data-panel="panel4"><i class="fas fa-feather"></i> 诗与远方</li>
+            </ul>
+        </nav>
+        <div class="data-badge" id="dynamicBadgeContainer">
+    <div class="badge-item" id="badgePier">
+        <span class="label">实存桥墩</span>
+        <span class="value" id="valPier">44</span>
+    </div>
+    <div class="badge-item" id="badgeStele">
+        <span class="label">历代碑刻</span>
+        <span class="value" id="valStele">126</span>
+    </div>
+    <div class="badge-item" id="badgeVisitors">
+        <span class="label">今日客流</span>
+        <span class="value" id="valVisitors">21.3</span>
+    </div>
+    <div class="badge-item" id="badgeTide">
+        <span class="label">潮汐 mm</span>
+        <span class="value" id="valTide">476</span>
+    </div>
+</div>
+        <div class="footer-note">
+            <i class="fas fa-database"></i> 数据源·泉州府志 / 实时潮位
+        </div>
+    </div>
+
+    <!-- 右侧主内容区域 (动态切换面板) 每个面板对应一个完整页面区块 -->
+    <main class="content-area" id="contentArea">
+        <!-- ========= 面板1: 千年时空 (宏观地图+时间轴) ========= -->
+<section class="panel active" id="panel1">
+    <div class="panel-header">
+        <h2>千年时空 · 叠合地图 <span class="sub">GIS 动态重构</span></h2>
+        <div class="header-controls">
+            <span class="btn-icon"><i class="fas fa-layer-group"></i> 图层</span>
+            <span class="btn-icon"><i class="fas fa-sliders-h"></i> 潮汐模拟</span>
+        </div>
+    </div>
+    <div class="map-container" id="mapContainer">
+    <!-- 图层控制面板 -->
+    <div class="layer-control">
+        <div class="layer-header">
+            <i class="fas fa-layers"></i> 图层控制
+            <span class="layer-toggle"><i class="fas fa-chevron-up"></i></span>
+        </div>
+        <div class="layer-list">
+            <div class="layer-item active" data-layer="historic">
+                <i class="fas fa-eye"></i>
+                <span>宋代码头</span>
+                <span class="color-dot" style="background: #b76e4b;"></span>
+                <span class="layer-opacity">100%</span>
+            </div>
+            <div class="layer-item active" data-layer="modern">
+                <i class="fas fa-eye"></i>
+                <span>现代海岸</span>
+                <span class="color-dot" style="background: #2e7d5e;"></span>
+                <span class="layer-opacity">100%</span>
+            </div>
+            <div class="layer-item active" data-layer="tide">
+                <i class="fas fa-eye"></i>
+                <span>潮汐模拟</span>
+                <span class="color-dot" style="background: #4aa0b5;"></span>
+                <span class="layer-opacity">80%</span>
+            </div>
+            <div class="layer-item" data-layer="satellite">
+                <i class="fas fa-eye-slash"></i>
+                <span>卫星影像</span>
+                <span class="color-dot" style="background: #6b5a4c;"></span>
+                <span class="layer-opacity">0%</span>
+            </div>
+        </div>
+        <div class="layer-opacity-slider" style="display: none;">
+            <input type="range" min="0" max="100" value="100" id="layerOpacityRange">
+        </div>
+    </div>
+
+    <!-- 地图底图（模拟GIS图层） -->
+    <div class="map-base">
+        <!-- 动态粒子效果容器 -->
+        <div class="particle-container" id="particleContainer"></div>
+        
+        <!-- 现代海岸图层（半透明覆盖层） -->
+        <div class="map-layer modern-coastline" id="modernLayer">
+
+
+            <svg width="100%" height="100%" viewBox="0 0 800 400" preserveAspectRatio="none">
+                <path d="M0,250 L150,230 L280,200 L350,180 L420,190 L500,220 L600,200 L700,180 L800,160 L800,400 L0,400 Z" 
+                      fill="#2e7d5e" fill-opacity="0.25" stroke="#1b5e3f" stroke-width="2" stroke-dasharray="5,3">
+                    <animate attributeName="fill-opacity" values="0.25;0.35;0.25" dur="4s" repeatCount="indefinite" />
+                </path>
+                <text x="650" y="150" fill="#1b5e3f" font-size="14" font-weight="bold" opacity="0.7">现代海岸线</text>
+            </svg>
+        </div>
+
+        <!-- 宋代码头图层（点标记） -->
+        <div class="map-layer historic-wharfs" id="historicLayer">
+            <!-- 宋代主要码头标记 -->
+            <div class="wharf-marker" style="left: 15%; top: 45%;" data-name="万安渡码头">
+                <div class="marker-pin" style="background: #b76e4b;">
+                    <i class="fas fa-anchor"></i>
+                </div>
+                <div class="marker-label">万安渡码头</div>
+                <div class="marker-tooltip">
+                    <h4>⚓ 万安渡码头</h4>
+                    <p>宋代泉州港重要渡口<br>洛阳桥前身渡口所在地</p>
+                    <small>建于北宋 · 使用至元初</small>
+                </div>
+            </div>
+            
+            <div class="wharf-marker" style="left: 32%; top: 38%;" data-name="洛阳镇码头">
+                <div class="marker-pin" style="background: #b76e4b;">
+                    <i class="fas fa-ship"></i>
+                </div>
+                <div class="marker-label">洛阳镇码头</div>
+                <div class="marker-tooltip">
+                    <h4>⚓ 洛阳镇码头</h4>
+                    <p>桥北商贸集散地<br>瓷器、丝绸出口主要码头</p>
+                </div>
+            </div>
+            
+            <div class="wharf-marker" style="left: 68%; top: 52%;" data-name="桥南码头">
+                <div class="marker-pin" style="background: #b76e4b;">
+                    <i class="fas fa-fish"></i>
+                </div>
+                <div class="marker-label">桥南码头</div>
+                <div class="marker-tooltip">
+                    <h4>⚓ 桥南码头</h4>
+                    <p>海鲜、盐业专用码头<br>现蔡襄祠附近</p>
+                </div>
+            </div>
+            
+            <!-- 新增第四个码头：海丝起点码头 -->
+            <div class="wharf-marker" style="left: 45%; top: 48%;" data-name="海丝起点码头">
+                <div class="marker-pin" style="background: #b76e4b;">
+                    <i class="fas fa-globe-asia"></i>
+                </div>
+                <div class="marker-label">海丝起点码头</div>
+                <div class="marker-tooltip">
+                    <h4>⚓ 海丝起点码头</h4>
+                    <p>海上丝绸之路重要起点<br>商船云集的贸易枢纽</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 万安渡标记（增强版） -->
+        <div class="poi-marker ferry" style="left: 15%; top: 45%;">
+            <div class="poi-icon">
+                <i class="fas fa-ship"></i>
+                <span class="poi-pulse"></span>
+            </div>
+            <div class="poi-content">
+                <h3>🛶 万安渡</h3>
+                <p>古洛阳江渡口 · 桥因此得名</p>
+                <div class="poi-stats">
+                    <span><i class="fas fa-calendar"></i> 北宋前</span>
+                    <span><i class="fas fa-water"></i> 江海交汇</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图片弹窗模态框 -->
+<div id="imageModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">码头详情</h3>
+            <span class="close-modal">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="modal-image-container">
+                <img id="modalImage" src="" alt="码头图片" class="modal-image">
+                <div class="image-caption" id="imageCaption"></div>
+            </div>
+            <div class="modal-description" id="modalDescription">
+                <!-- 详细介绍内容 -->
+            </div>
+            <div class="modal-metadata" id="modalMetadata">
+                <!-- 元数据信息 -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-close">关闭</button>
+        </div>
+    </div>
+</div>
+
+        <!-- 洛阳桥本体示意 -->
+        <div class="bridge-outline">
+            <svg width="100%" height="100%" viewBox="0 0 800 400">
+                <!-- 桥墩示意 -->
+                <line x1="100" y1="280" x2="700" y2="240" stroke="#c0a080" stroke-width="4" stroke-dasharray="10,5" />
+                <!-- 船形桥墩标记 -->
+                <circle cx="200" cy="270" r="6" fill="#b76e4b" />
+                <circle cx="300" cy="260" r="6" fill="#b76e4b" />
+                <circle cx="400" cy="250" r="6" fill="#b76e4b" />
+                <circle cx="500" cy="245" r="6" fill="#b76e4b" />
+                <circle cx="600" cy="240" r="6" fill="#b76e4b" />
+                <text x="350" y="200" fill="#e0c0a0" font-size="16" font-weight="bold" opacity="0.8">洛阳桥</text>
+            </svg>
+        </div>
+    </div>
+
+    <!-- 潮汐模拟区域 -->
+    <div class="tide-simulation" id="tideSimulation">
+        <canvas id="tideCanvas" width="800" height="150"></canvas>
+        <div class="tide-info">
+            <div class="tide-data-panel">
+                <div class="tide-level-current">
+                    <span class="label">实时潮位</span>
+                    <span class="value" id="tideHeight">4.26</span>
+                    <span class="unit">m</span>
+                </div>
+                <div class="tide-status" id="tideStatus">
+                    <i class="fas fa-arrow-up"></i> 涨潮中
+                </div>
+                <div class="tide-time">
+                    下一高潮: <span id="nextHighTide">15:30</span>
+                </div>
+            </div>
+            <div class="tide-chart-mini" id="tideMiniChart"></div>
+        </div>
+    </div>
+
+    <!-- 卷帘控制 (用于对比古今) -->
+    <div class="swipe-control" id="swipeControl">
+        <div class="swipe-handle">
+            <i class="fas fa-arrows-left-right"></i>
+            <span>拖拽对比古今</span>
+        </div>
+        <input type="range" min="0" max="100" value="50" class="swipe-range" id="swipeRange">
+    </div>
+
+    <!-- 地图图例 -->
+    <div class="map-legend">
+        <div class="legend-item">
+            <span class="legend-dot" style="background: #b76e4b;"></span>
+            <span>宋代码头</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-dot" style="background: #2e7d5e;"></span>
+            <span>现代海岸</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-dot" style="background: #4aa0b5;"></span>
+            <span>潮汐区</span>
+        </div>
+        <div class="legend-item">
+            <i class="fas fa-ship"></i>
+            <span>古渡口</span>
+        </div>
+    </div>
+
+    <!-- 地图比例尺 -->
+    <div class="map-scale">
+        <div class="scale-bar">
+            <span>0</span>
+            <span>200m</span>
+            <span>500m</span>
+        </div>
+    </div>
+</div>
+    <!-- 历史时间轴 + 修葺图表 -->
+    <div class="timeline-wrapper">
+        <!-- 确保这个div存在且有明确高度 -->
+        <div class="timeline-axis chart-box" id="timelineChart" style="width:100%; height:280px;"></div>
+        <p class="chart-caption">历代修葺次数及桥体变迁</p>
+    </div>
+    <div class="row stat-cards">
+        <div class="stat-card"><i class="fas fa-ruler"></i> 原长 360丈 ≈ 1100米</div>
+        <div class="stat-card"><i class="fas fa-weight-hanging"></i> 耗资 1400万钱</div>
+        <div class="stat-card"><i class="fas fa-ship"></i> 浮运石板 300余块</div>
+    </div>
+    <!-- 在 .stat-cards 后面添加 -->
+<div class="story-cards">
+    <div class="story-card">
+        <div class="story-image">
+            <img src="image/caixiang.jpg" alt="蔡襄画像">
+            <div class="image-caption">蔡襄像 · 清宫殿藏画本</div>
+        </div>
+        <div class="story-content">
+            <h4>蔡襄 · 主持修建</h4>
+            <p class="story-dynasty">北宋·泉州太守</p>
+            <p class="story-desc">北宋书法家、政治家，皇祐五年（1053年）主持建造洛阳桥，亲自督造七年，写下《万安桥记》碑刻传世。</p>
+            <div class="story-stats">
+                <span><i class="fas fa-calendar-alt"></i> 1053-1059</span>
+                <span><i class="fas fa-trophy"></i> 首创筏形基础</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="story-card">
+    <div class="story-image">
+        <img src="image/wangsipen.jpg" alt="王十朋画像">
+        <div class="image-caption">王十朋像 · 南熏殿藏</div>
+    </div>
+    <div class="story-content">
+        <h4>王十朋 · 重修洛阳桥</h4>
+        <p class="story-dynasty">南宋·泉州太守</p>
+        <p class="story-desc">南宋状元、政治家，乾道年间主持重修洛阳桥，作《洛阳桥》诗："北望中原万里遥，南来海上更迢迢。江山信美非吾土，聊复登临一醉谣。"</p>
+        <div class="story-stats">
+            <span><i class="fas fa-scroll"></i> 南宋状元</span>
+            <span><i class="fas fa-feather"></i> 题诗传世</span>
+        </div>
+    </div>
+</div>
+    
+    <div class="story-card">
+    <div class="story-image">
+        <img src="image/明代官员像.jpg" alt="明代官员像">
+        <div class="image-caption">明代官员 · 官服像</div>
+    </div>
+    <div class="story-content">
+        <h4>蔡锡 · 恢复古制</h4>
+        <p class="story-dynasty">明·泉州知府</p>
+        <p class="story-desc">成化年间主持大修，恢复宋代"种蛎固基"之法，加固桥墩，立《重修万安桥记》碑，使古桥重现雄姿。</p>
+        <div class="story-stats">
+            <span><i class="fas fa-hammer"></i> 恢复古法</span>
+            <span><i class="fas fa-tree"></i> 植蛎固基</span>
+        </div>
+    </div>
+</div>
+</section>
+
+        <!-- ========= 面板 2: 解码匠心 (3D微观 + 三大创新) ========= -->
+        <section class="panel" id="panel2">
+            <div class="panel-header-modern">
+                <div class="header-left">
+                    <div class="icon-wrapper">
+                        <i class="fas fa-microscope"></i>
+                        <span class="icon-ring"></span>
+                    </div>
+                    <div class="title-wrapper">
+                        <h1>解码匠心 <span class="eng">ENGINEERING WISDOM</span></h1>
+                        <div class="subtitle-group">
+                            <span class="sub-badge"><i class="fas fa-cube"></i> 筏形基础</span>
+                            <span class="sub-badge"><i class="fas fa-fish"></i> 种蛎固基</span>
+                            <span class="sub-badge"><i class="fas fa-ship"></i> 浮运架梁</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="live-indicator">
+                        <span class="pulse-dot"></span>
+                        <span>3D 演示中</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 双栏主布局 -->
+            <div class="dual-grid-panel2">
+                
+                <!-- 左侧：3D 桥梁模型展示 -->
+                <div class="model-card full-width-model">
+                    <div class="card-header-stone">
+                        <div class="card-title">
+                            <i class="fas fa-bridge-water"></i>
+                            <h3>洛阳桥 3D 结构</h3>
+                            <span class="version-tag">v1.0 · 高精度模型</span>
+                        </div>
+                        <div class="card-tools">
+                            <button class="tool-btn" id="resetBridgeViewBtn"><i class="fas fa-sync-alt"></i></button>
+                            <button class="tool-btn" id="fullscreenBridgeBtn"><i class="fas fa-expand-alt"></i></button>
+                        </div>
+                    </div>
+                    
+                    <!-- 3D 查看器容器 - 使用 Three.js -->
+                    <div class="viewer-container">
+                        <div id="bridgeModelViewer" class="three-viewer-container">
+                            <canvas id="bridgeCanvas"></canvas>
+                            <!-- 加载指示器 -->
+                            <div class="model-placeholder" id="bridgeLoading">
+                                <div class="placeholder-content">
+                                    <i class="fas fa-cube fa-4x"></i>
+                                    <p>洛阳桥 3D 模型加载中...</p>
+                                    <div class="loading-bar"><div class="loading-progress" id="bridgeProgress"></div></div>
+                                    <p class="loading-text" id="bridgeLoadingText">0%</p>
+                                </div>
+                            </div>
+                            <!-- 错误提示 -->
+                            <div class="model-error" id="bridgeError" style="display: none;">
+                                <i class="fas fa-exclamation-triangle fa-3x"></i>
+                                <p>模型加载失败</p>
+                                <button onclick="retryBridgeModel()">重新加载</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 视角控制 -->
+                        <div class="view-controls">
+                            <button class="view-btn active" data-view="full"><i class="fas fa-eye"></i> 全景</button>
+                            <button class="view-btn" data-view="foundation"><i class="fas fa-cubes"></i> 筏形基础</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 技术标签 -->
+                    <div class="tech-tags-overlay">
+                        <div class="tech-tag" data-target="foundation">
+                            <i class="fas fa-cubes"></i>
+                            <span>筏形基础</span>
+                        </div>
+                        <div class="tech-tag" data-target="oyster">
+                            <i class="fas fa-fish"></i>
+                            <span>牡蛎胶结</span>
+                        </div>
+                        <div class="tech-tag" data-target="floating">
+                            <i class="fas fa-ship"></i>
+                            <span>浮运架梁</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 技术指标 -->
+                    <div class="tech-specs">
+                        <div class="spec-item">
+                            <i class="fas fa-ruler-horizontal"></i>
+                            <div class="spec-info">
+                                <span class="spec-label">桥长</span>
+                                <span class="spec-value">834 <small>米</small></span>
+                            </div>
+                        </div>
+                        <div class="spec-item">
+                            <i class="fas fa-arrows-alt-v"></i>
+                            <div class="spec-info">
+                                <span class="spec-label">桥宽</span>
+                                <span class="spec-value">7 <small>米</small></span>
+                            </div>
+                        </div>
+                        <div class="spec-item">
+                            <i class="fas fa-layer-group"></i>
+                            <div class="spec-info">
+                                <span class="spec-label">桥墩数</span>
+                                <span class="spec-value">44 <small>座</small></span>
+                            </div>
+                        </div>
+                        <div class="spec-item">
+                            <i class="fas fa-weight-hanging"></i>
+                            <div class="spec-info">
+                                <span class="spec-label">石板重</span>
+                                <span class="spec-value">20-30 <small>吨</small></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                
+                
+                <!-- 右侧：动态力学分析演示 -->
+                <div class="structural-analysis-section">
+                    <div class="card-header-dynamic">
+                        <div class="card-title">
+                            <i class="fas fa-chart-network"></i>
+                            <h3>结构力学 · 实时分析</h3>
+                        </div>
+                        <div class="live-indicator">
+                            <span class="pulse-dot"></span>
+                            <span>LIVE</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 荷载传递路径 -->
+                    <div class="load-path-section">
+                        <div class="viz-header">
+                            <h4><i class="fas fa-project-diagram"></i> 荷载传递路径</h4>
+                        </div>
+                        <div class="path-diagram">
+                            <svg viewBox="0 0 600 200" class="path-svg">
+                                <!-- 背景网格 -->
+                                <defs>
+                                    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                                        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(183, 110, 75, 0.1)" stroke-width="1"/>
+                                    </pattern>
+                                </defs>
+                                <rect width="100%" height="100%" fill="url(#grid)"/>
+                                
+                                <!-- 桥面荷载 -->
+                                <g class="load-source">
+                                    <rect x="250" y="10" width="100" height="30" fill="rgba(255, 215, 0, 0.3)" stroke="#ffd700" stroke-width="2" rx="5"/>
+                                    <text x="300" y="30" text-anchor="middle" fill="#ffd700" font-size="12">桥面荷载</text>
+                                </g>
+                                
+                                <!-- 传递箭头 1 -->
+                                <g class="transfer-arrow arrow-1">
+                                    <line x1="300" y1="40" x2="300" y2="80" stroke="#b76e4b" stroke-width="3" marker-end="url(#arrowhead)"/>
+                                    <circle cx="300" cy="60" r="4" fill="#b76e4b" class="pulse-circle"/>
+                                </g>
+                                
+                                <!-- 桥墩 -->
+                                <g class="pier-structure">
+                                    <path d="M 270 80 L 330 80 L 320 150 L 280 150 Z" fill="rgba(183, 110, 75, 0.4)" stroke="#b76e4b" stroke-width="2"/>
+                                    <ellipse cx="300" cy="150" rx="40" ry="8" fill="rgba(46, 125, 94, 0.5)" stroke="#2e7d5e" stroke-width="2"/>
+                                </g>
+                                
+                                <!-- 传递箭头 2 -->
+                                <g class="transfer-arrow arrow-2">
+                                    <line x1="300" y1="150" x2="300" y2="180" stroke="#2e7d5e" stroke-width="3" marker-end="url(#arrowhead)"/>
+                                    <circle cx="300" cy="165" r="4" fill="#2e7d5e" class="pulse-circle"/>
+                                </g>
+                                
+                                <!-- 地基扩散 -->
+                                <g class="foundation-diffusion">
+                                    <ellipse cx="300" cy="190" rx="60" ry="10" fill="rgba(74, 160, 181, 0.3)" stroke="#4aa0b5" stroke-width="2">
+                                        <animate attributeName="rx" values="60;80;60" dur="2s" repeatCount="indefinite"/>
+                                        <animate attributeName="opacity" values="0.3;0.5;0.3" dur="2s" repeatCount="indefinite"/>
+                                    </ellipse>
+                                </g>
+                                
+                                <!-- 箭头定义 -->
+                                <defs>
+                                    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                        <polygon points="0 0, 10 3.5, 0 7" fill="#b76e4b"/>
+                                    </marker>
+                                </defs>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <!-- 实时数据监控 -->
+                    <div class="realtime-monitor">
+                        <div class="monitor-grid">
+                            <div class="monitor-item">
+                                <div class="monitor-icon"><i class="fas fa-compress-arrows-alt"></i></div>
+                                <div class="monitor-info">
+                                    <span class="monitor-label">垂直位移</span>
+                                    <span class="monitor-value" id="verticalDisp">0.12 mm</span>
+                                </div>
+                                <div class="monitor-bar">
+                                    <div class="monitor-fill" style="width: 15%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="monitor-item">
+                                <div class="monitor-icon"><i class="fas fa-arrows-alt-h"></i></div>
+                                <div class="monitor-info">
+                                    <span class="monitor-label">水平位移</span>
+                                    <span class="monitor-value" id="horizontalDisp">0.08 mm</span>
+                                </div>
+                                <div class="monitor-bar">
+                                    <div class="monitor-fill" style="width: 10%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="monitor-item">
+                                <div class="monitor-icon"><i class="fas fa-balance-scale"></i></div>
+                                <div class="monitor-info">
+                                    <span class="monitor-label">应力集中</span>
+                                    <span class="monitor-value" id="stressConcentration">62%</span>
+                                </div>
+                                <div class="monitor-bar">
+                                    <div class="monitor-fill stress" style="width: 62%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="monitor-item">
+                                <div class="monitor-icon"><i class="fas fa-check-circle"></i></div>
+                                <div class="monitor-info">
+                                    <span class="monitor-label">结构健康</span>
+                                    <span class="monitor-value healthy">优秀</span>
+                                </div>
+                                <div class="monitor-bar">
+                                    <div class="monitor-fill healthy" style="width: 95%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 新增：技术原理动态演示区 -->
+            <div class="tech-animation-section">
+                <div class="section-header-modern">
+                    <div class="section-icon-animated">
+                        <i class="fas fa-cogs"></i>
+                        <span class="pulse-ring"></span>
+                    </div>
+                    <h3><span class="highlight-gradient">技术解密</span> · 动态演示</h3>
+                    <p class="section-subtitle-animated">TECHNICAL PRINCIPLE · ANIMATION</p>
+                </div>
+                
+                <div class="tech-demo-grid">
+                    <!-- 演示 1: 筏形基础受力分析 -->
+                    <div class="tech-demo-card" id="foundationDemoCard">
+                        <div class="demo-header">
+                            <div class="demo-title">
+                                <i class="fas fa-cubes"></i>
+                                <h4>筏形基础 · 受力分散</h4>
+                            </div>
+                            <div class="demo-status">
+                                <span class="status-dot active"></span>
+                                <span>运行中</span>
+                            </div>
+                        </div>
+                        <div class="demo-content">
+                            <canvas id="foundationAnimation" width="500" height="280"></canvas>
+                            <div class="demo-overlay-info">
+                                <div class="info-badge">
+                                    <i class="fas fa-arrow-down"></i>
+                                    <span>桥墩压力</span>
+                                </div>
+                                <div class="info-badge">
+                                    <i class="fas fa-arrows-alt-h"></i>
+                                    <span>均匀分散</span>
+                                </div>
+                                <div class="info-badge">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <span>承载力 +300%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="demo-controls">
+                            <button class="control-btn" onclick="toggleFoundationAnim()"><i class="fas fa-play"></i></button>
+                            <button class="control-btn" onclick="resetFoundationAnim()"><i class="fas fa-redo"></i></button>
+                            <div class="speed-control">
+                                <span>速度:</span>
+                                <input type="range" min="1" max="3" value="1" onchange="setFoundationSpeed(this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 演示 2: 潮汐浮运模拟 -->
+                    <div class="tech-demo-card" id="tideDemoCard">
+                        <div class="demo-header">
+                            <div class="demo-title">
+                                <i class="fas fa-ship"></i>
+                                <h4>浮运架梁 · 潮汐借力</h4>
+                            </div>
+                            <div class="demo-status">
+                                <span class="status-dot active"></span>
+                                <span>实时模拟</span>
+                            </div>
+                        </div>
+                        <div class="demo-content">
+                            <canvas id="tideAnimation" width="500" height="280"></canvas>
+                            <div class="tide-indicator">
+                                <div class="tide-level">
+                                    <div class="water-wave"></div>
+                                    <span class="tide-label">高潮位</span>
+                                </div>
+                                <div class="tide-level">
+                                    <div class="water-wave"></div>
+                                    <span class="tide-label">低潮位</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="demo-footer">
+                            <div class="stat-item">
+                                <span class="stat-label">当前潮位</span>
+                                <span class="stat-value" id="currentTideLevel">+4.2m</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">石板重量</span>
+                                <span class="stat-value">25 吨</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">最佳窗口</span>
+                                <span class="stat-value highlight">2 小时</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            
+            
+            <!-- 建造工艺流程展示 -->
+            <div class="construction-process-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <h3><span class="highlight">建造工艺</span> · 千年智慧流程</h3>
+                    <p class="section-subtitle">CONSTRUCTION PROCESS · ANCIENT WISDOM</p>
+                </div>
+                
+                <div class="process-timeline">
+                    <!-- 步骤 1 -->
+                    <div class="process-step step-1">
+                        <div class="step-marker">
+                            <div class="step-number">1</div>
+                            <div class="step-icon"><i class="fas fa-search"></i></div>
+                        </div>
+                        <div class="step-content">
+                            <h4>选址勘测</h4>
+                            <p>蔡襄亲自考察洛阳江水文地质，选择江面最窄、水流最缓处建桥</p>
+                            <div class="step-meta">
+                                <span><i class="fas fa-calendar"></i> 皇祐三年 (1051 年)</span>
+                                <span><i class="fas fa-clock"></i> 耗时 6 个月</span>
+                            </div>
+                        </div>
+                        <div class="step-visualization">
+                            <div class="mini-chart">
+                                <svg viewBox="0 0 100 60" class="process-svg">
+                                    <path d="M10,50 Q30,30 50,40 T90,35" stroke="#b76e4b" stroke-width="2" fill="none"/>
+                                    <circle cx="10" cy="50" r="3" fill="#b76e4b"/>
+                                    <circle cx="90" cy="35" r="3" fill="#2e7d5e"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 步骤 2 -->
+                    <div class="process-step step-2">
+                        <div class="step-marker">
+                            <div class="step-number">2</div>
+                            <div class="step-icon"><i class="fas fa-cubes"></i></div>
+                        </div>
+                        <div class="step-content">
+                            <h4>筏形基础施工</h4>
+                            <p>抛石万余立方米，构筑矮堤式基础，开创世界桥梁史先河</p>
+                            <div class="step-meta">
+                                <span><i class="fas fa-mountain"></i> 抛石 15,000 m³</span>
+                                <span><i class="fas fa-users"></i> 工匠 200 余人</span>
+                            </div>
+                        </div>
+                        <div class="step-visualization">
+                            <div class="mini-chart">
+                                <svg viewBox="0 0 100 60" class="process-svg">
+                                    <rect x="20" y="40" width="60" height="15" fill="#b76e4b" opacity="0.6"/>
+                                    <rect x="25" y="35" width="10" height="5" fill="#8b7355"/>
+                                    <rect x="40" y="32" width="10" height="8" fill="#8b7355"/>
+                                    <rect x="55" y="35" width="10" height="5" fill="#8b7355"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 步骤 3 -->
+                    <div class="process-step step-3">
+                        <div class="step-marker">
+                            <div class="step-number">3</div>
+                            <div class="step-icon"><i class="fas fa-dungeon"></i></div>
+                        </div>
+                        <div class="step-content">
+                            <h4>桥墩砌筑</h4>
+                            <p>采用船形桥墩设计，44 座桥墩如巨龙横卧江面</p>
+                            <div class="step-meta">
+                                <span><i class="fas fa-layer-group"></i> 桥墩 44 座</span>
+                                <span><i class="fas fa-ruler"></i> 高 6-8 米</span>
+                            </div>
+                        </div>
+                        <div class="step-visualization">
+                            <div class="mini-chart">
+                                <svg viewBox="0 0 100 60" class="process-svg">
+                                    <ellipse cx="50" cy="45" rx="30" ry="8" fill="#b76e4b"/>
+                                    <rect x="35" y="20" width="30" height="25" fill="#c0a080"/>
+                                    <path d="M35,20 L50,10 L65,20 Z" fill="#a08060"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 步骤 4 -->
+                    <div class="process-step step-4">
+                        <div class="step-marker">
+                            <div class="step-number">4</div>
+                            <div class="step-icon"><i class="fas fa-ship"></i></div>
+                        </div>
+                        <div class="step-content">
+                            <h4>浮运架梁</h4>
+                            <p>利用潮汐涨落，将 20-30 吨巨石板精准安装到位</p>
+                            <div class="step-meta">
+                                <span><i class="fas fa-weight-hanging"></i> 石板 300+ 块</span>
+                                <span><i class="fas fa-water"></i> 潮差 4-6 米</span>
+                            </div>
+                        </div>
+                        <div class="step-visualization">
+                            <div class="mini-chart">
+                                <svg viewBox="0 0 100 60" class="process-svg">
+                                    <path d="M10,45 Q30,40 50,45 T90,43" stroke="#4aa0b5" stroke-width="2" fill="none"/>
+                                    <rect x="40" y="25" width="20" height="8" fill="#a8a8a8"/>
+                                    <path d="M35,33 L45,25 L55,33 Z" fill="#b76e4b"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 步骤 5 -->
+                    <div class="process-step step-5">
+                        <div class="step-marker">
+                            <div class="step-number">5</div>
+                            <div class="step-icon"><i class="fas fa-fish"></i></div>
+                        </div>
+                        <div class="step-content">
+                            <h4>种蛎固基</h4>
+                            <p>在桥墩周围养殖牡蛎，利用生物胶结加固桥基</p>
+                            <div class="step-meta">
+                                <span><i class="fas fa-chart-line"></i> 密度 320 个/m²</span>
+                                <span><i class="fas fa-hourglass"></i> 生长 2-3 年</span>
+                            </div>
+                        </div>
+                        <div class="step-visualization">
+                            <div class="mini-chart">
+                                <svg viewBox="0 0 100 60" class="process-svg">
+                                    <ellipse cx="50" cy="45" rx="25" ry="6" fill="#2e7d5e"/>
+                                    <circle cx="40" cy="43" r="3" fill="#8b7355"/>
+                                    <circle cx="50" cy="42" r="4" fill="#8b7355"/>
+                                    <circle cx="60" cy="44" r="3" fill="#8b7355"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 新增：历史对比数据卡 -->
+            <div class="comparison-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-balance-scale"></i>
+                    </div>
+                    <h3><span class="highlight">世界对比</span> · 同时期桥梁技术</h3>
+                    <p class="section-subtitle">GLOBAL COMPARISON · BRIDGE TECHNOLOGY</p>
+                </div>
+                
+                <div class="comparison-cards">
+                    <div class="comparison-card china active">
+                        <div class="card-flag">🇨🇳</div>
+                        <h4>中国·洛阳桥</h4>
+                        <p class="year">建于 1053-1059 年</p>
+                        <ul class="features">
+                            <li><i class="fas fa-check-circle"></i> 筏形基础首创</li>
+                            <li><i class="fas fa-check-circle"></i> 种蛎固基生物工程</li>
+                            <li><i class="fas fa-check-circle"></i> 浮运架梁技术</li>
+                            <li><i class="fas fa-check-circle"></i> 船形桥墩设计</li>
+                        </ul>
+                        <div class="tech-level">
+                            <span class="label">技术水平</span>
+                            <div class="level-bar">
+                                <div class="fill" style="width: 95%"></div>
+                            </div>
+                            <span class="value">世界领先</span>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-card europe">
+                        <div class="card-flag">🇪🇺</div>
+                        <h4>欧洲·石桥</h4>
+                        <p class="year">12-13 世纪</p>
+                        <ul class="features">
+                            <li><i class="fas fa-minus-circle"></i> 传统桩基技术</li>
+                            <li><i class="fas fa-minus-circle"></i> 石灰砂浆胶结</li>
+                            <li><i class="fas fa-minus-circle"></i> 支架施工法</li>
+                            <li><i class="fas fa-minus-circle"></i> 半圆形拱券</li>
+                        </ul>
+                        <div class="tech-level">
+                            <span class="label">技术水平</span>
+                            <div class="level-bar">
+                                <div class="fill" style="width: 60%"></div>
+                            </div>
+                            <span class="value">较为成熟</span>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-card arab">
+                        <div class="card-flag">🌍</div>
+                        <h4>阿拉伯地区</h4>
+                        <p class="year">11-12 世纪</p>
+                        <ul class="features">
+                            <li><i class="fas fa-minus-circle"></i> 石拱桥技术</li>
+                            <li><i class="fas fa-minus-circle"></i> 几何装饰艺术</li>
+                            <li><i class="fas fa-minus-circle"></i> 尖拱结构设计</li>
+                            <li><i class="fas fa-minus-circle"></i> 贸易通道桥梁</li>
+                        </ul>
+                        <div class="tech-level">
+                            <span class="label">技术水平</span>
+                            <div class="level-bar">
+                                <div class="fill" style="width: 70%"></div>
+                            </div>
+                            <span class="value">区域先进</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="comparison-summary">
+                    <div class="summary-item">
+                        <div class="summary-icon"><i class="fas fa-medal"></i></div>
+                        <div class="summary-content">
+                            <h5>世界最早</h5>
+                            <p>筏形基础比欧洲早 800 多年</p>
+                        </div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-icon"><i class="fas fa-flask"></i></div>
+                        <div class="summary-content">
+                            <h5>唯一案例</h5>
+                            <p>全球唯一生物工程应用于古桥</p>
+                        </div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-icon"><i class="fas fa-history"></i></div>
+                        <div class="summary-content">
+                            <h5>保存最完整</h5>
+                            <p>近千年历史仍在使用</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+</section>
+        <!-- ========= 面板3: 石上史诗 (桥梁生命体征监测系统) ========= -->
+<section class="panel" id="panel3">
+    <!-- 装饰性背景层 -->
+    <div class="panel-bg-gradient"></div>
+    <div class="panel-bg-particles" id="particlesBg"></div>
+    
+    <div class="panel-bg-texture"></div>
+    
+    <!-- 主内容容器 -->
+    <div class="panel-container">
+        
+        <!-- ========= 头部区域 ========= -->
+        <div class="panel-header-modern">
+            <div class="header-left">
+                <div class="icon-wrapper">
+                    <i class="fas fa-heartbeat"></i>
+                    <span class="icon-ring"></span>
+                </div>
+                <div class="title-wrapper">
+                    <h1>石上史诗 <span class="eng">STONE EPIC</span></h1>
+                    <div class="subtitle-group">
+                        <span class="sub-badge"><i class="fas fa-heartbeat"></i> 生命体征监测</span>
+                        <span class="sub-badge"><i class="fas fa-shield-alt"></i> 智能保护</span>
+                        <span class="sub-badge"><i class="fas fa-chart-line"></i> 数据分析</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="live-indicator">
+                    <span class="pulse-dot"></span>
+                    <span>实时监测中</span>
+                </div>
+                <div class="date-display" id="liveDate"></div>
+            </div>
+        </div>
+        
+        <!-- ========= 双栏主布局 ========= -->
+        <div class="dual-grid">
+            
+            <!-- 左侧：石将军3D诊断 + 桥梁健康监测 -->
+            <div class="diagnostic-card">
+                <div class="card-header-stone">
+                    <div class="card-title">
+                        <i class="fas fa-cube"></i>
+                        <h3>石将军3D诊断系统</h3>
+                        <span class="version-tag">v3.0 · 高精度扫描</span>
+                    </div>
+                    <div class="card-tools">
+                        <button class="tool-btn" id="resetViewBtn"><i class="fas fa-sync-alt"></i></button>
+                        <button class="tool-btn" id="fullscreenBtn"><i class="fas fa-expand-alt"></i></button>
+                    </div>
+                </div>
+                
+                
+                <!-- 3D 查看器容器 - 使用 Three.js (与洛阳桥相同) -->
+                <div class="viewer-container">
+                    <div id="statueModelViewer" class="three-viewer-container">
+                        <canvas id="statueCanvas"></canvas>
+                        <!-- 加载指示器 -->
+                        <div class="model-placeholder" id="statueLoading">
+                            <div class="placeholder-content">
+                                <i class="fas fa-cube fa-4x"></i>
+                                <p>石将军 3D 模型加载中...</p>
+                                <div class="loading-bar"><div class="loading-progress" id="statueProgress"></div></div>
+                                <p class="loading-text" id="statueLoadingText">0%</p>
+                            </div>
+                        </div>
+                        <!-- 错误提示 -->
+                        <div class="model-error" id="statueError" style="display: none;">
+                            <i class="fas fa-exclamation-triangle fa-3x"></i>
+                            <p>模型加载失败</p>
+                            <button onclick="retryStatueModel()">重新加载</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 石像健康指标 -->
+                <div class="stone-health-metrics">
+                    <div class="health-item">
+                        <div class="health-icon"><i class="fas fa-shield-alt"></i></div>
+                        <div class="health-info">
+                            <span class="health-label">整体健康度</span>
+                            <span class="health-value good">87.3%</span>
+                        </div>
+                    </div>
+                    <div class="health-item">
+                        <div class="health-icon"><i class="fas fa-thermometer-half"></i></div>
+                        <div class="health-info">
+                            <span class="health-label">表面温度</span>
+                            <span class="health-value">23.5°C</span>
+                        </div>
+                    </div>
+                    <div class="health-item">
+                        <div class="health-icon"><i class="fas fa-tint"></i></div>
+                        <div class="health-info">
+                            <span class="health-label">含水率</span>
+                            <span class="health-value warning">12.7%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 桥梁健康监测 -->
+                <div class="bridge-monitoring-section">
+                    <div class="section-subtitle">
+                        <i class="fas fa-bridge"></i> 洛阳桥实时健康监测
+                    </div>
+                    
+                    <!-- 监测指标卡片 -->
+                    <div class="monitoring-metrics">
+                        <div class="metric-box">
+                            <div class="metric-icon"><i class="fas fa-arrows-alt-v"></i></div>
+                            <div class="metric-data">
+                                <span class="metric-name">沉降量</span>
+                                <span class="metric-number" id="settlementValue">-2.3<small>mm</small></span>
+                                <span class="metric-status safe">安全</span>
+                            </div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-icon"><i class="fas fa-compress-arrows-alt"></i></div>
+                            <div class="metric-data">
+                                <span class="metric-name">应力变化</span>
+                                <span class="metric-number" id="stressValue">+0.8<small>MPa</small></span>
+                                <span class="metric-status normal">正常</span>
+                            </div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-icon"><i class="fas fa-water"></i></div>
+                            <div class="metric-data">
+                                <span class="metric-name">水位高度</span>
+                                <span class="metric-number" id="waterLevel">+3.2<small>m</small></span>
+                                <span class="metric-status normal">正常</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 实时数据曲线图 -->
+                    <div class="realtime-chart-container">
+                        <canvas id="bridgeHealthChart" width="600" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧：石材风化演变 + 保护工程历程 -->
+            <div class="traffic-card">
+                <div class="card-header-traffic">
+                    <div class="card-title">
+                        <i class="fas fa-history"></i>
+                        <h3>石材风化演变与保护</h3>
+                        <span class="live-badge">LIVE</span>
+                    </div>
+                    <div class="peak-badge">
+                        <i class="fas fa-calendar-alt"></i> 968年历史跨度
+                    </div>
+                </div>
+                
+                <!-- 风化演变时间轴动画 -->
+                <div class="weathering-timeline-section">
+                    <div class="timeline-header">
+                        <span><i class="fas fa-hourglass-half"></i> 风化演变模拟</span>
+                        <div class="timeline-controls">
+                            <button id="playWeatheringBtn" class="pulse-button"><i class="fas fa-play"></i> 点击播放</button>
+                            <span class="year-display">公元 <span id="currentYear">1059</span> 年</span>
+                        </div>
+                    </div>
+                    <div class="weathering-visual">
+                        <canvas id="weatheringCanvas" width="700" height="250"></canvas>
+                        <div class="weathering-stage-labels">
+                            <span>新建</span>
+                            <span>轻微</span>
+                            <span>中度</span>
+                            <span>严重</span>
+                            <span>当前</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 关键时间节点说明 -->
+                    <div class="timeline-milestones">
+                        <div class="milestone-item">
+                            <div class="milestone-year">1059</div>
+                            <div class="milestone-desc">桥梁建成，石材完好</div>
+                        </div>
+                        <div class="milestone-item">
+                            <div class="milestone-year">1600</div>
+                            <div class="milestone-desc">首次发现风化迹象</div>
+                        </div>
+                        <div class="milestone-item">
+                            <div class="milestone-year">1932</div>
+                            <div class="milestone-desc">大规模修复工程</div>
+                        </div>
+                        <div class="milestone-item">
+                            <div class="milestone-year">2024</div>
+                            <div class="milestone-desc">数字化保护启动</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 保护工程历程 -->
+                <div class="protection-history-section">
+                    <div class="section-subtitle">
+                        <i class="fas fa-shield-alt"></i> 历代保护工程
+                    </div>
+                    
+                    <div class="protection-timeline">
+                        <div class="protection-item active">
+                            <div class="protection-marker">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="protection-content">
+                                <h5>2024 - 数字化保护工程</h5>
+                                <p>三维激光扫描、建立数字档案、安装智能监测系统</p>
+                                <div class="protection-tags">
+                                    <span class="tag-tech"><i class="fas fa-microchip"></i> 智能监测</span>
+                                    <span class="tag-tech"><i class="fas fa-database"></i> 数字档案</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="protection-item">
+                            <div class="protection-marker">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="protection-content">
+                                <h5>2020 - 有机硅加固</h5>
+                                <p>渗透型加固剂处理，提升石材抗风化能力60-75%</p>
+                                <div class="protection-tags">
+                                    <span class="tag-material"><i class="fas fa-flask"></i> 化学加固</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="protection-item">
+                            <div class="protection-marker">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="protection-content">
+                                <h5>2018 - 表面清洗</h5>
+                                <p>去除地衣苔藓等生物侵蚀，恢复石材原貌</p>
+                                <div class="protection-tags">
+                                    <span class="tag-clean"><i class="fas fa-broom"></i> 物理清洁</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="protection-item">
+                            <div class="protection-marker">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="protection-content">
+                                <h5>1932 - 民国修复</h5>
+                                <p>更换损坏石板，加固桥墩基础</p>
+                                <div class="protection-tags">
+                                    <span class="tag-old"><i class="fas fa-hammer"></i> 传统工艺</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 保护效果对比 -->
+                <div class="protection-effect-section">
+                    <div class="section-subtitle">
+                        <i class="fas fa-chart-bar"></i> 保护效果评估
+                    </div>
+                    
+                    <div class="effect-comparison">
+                        <div class="effect-item">
+                            <div class="effect-label">吸水率</div>
+                            <div class="effect-bars">
+                                <div class="bar-before">
+                                    <div class="bar-fill" style="width: 80%;">12.7%</div>
+                                </div>
+                                <div class="bar-arrow"><i class="fas fa-arrow-right"></i></div>
+                                <div class="bar-after">
+                                    <div class="bar-fill" style="width: 25%; background: linear-gradient(90deg, #2ecc71, #27ae60);">3.2%</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="effect-item">
+                            <div class="effect-label">接触角</div>
+                            <div class="effect-bars">
+                                <div class="bar-before">
+                                    <div class="bar-fill" style="width: 45%;">65°</div>
+                                </div>
+                                <div class="bar-arrow"><i class="fas fa-arrow-right"></i></div>
+                                <div class="bar-after">
+                                    <div class="bar-fill" style="width: 78%; background: linear-gradient(90deg, #2ecc71, #27ae60);">112°</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="effect-item">
+                            <div class="effect-label">抗压强度</div>
+                            <div class="effect-bars">
+                                <div class="bar-before">
+                                    <div class="bar-fill" style="width: 60%;">45 MPa</div>
+                                </div>
+                                <div class="bar-arrow"><i class="fas fa-arrow-right"></i></div>
+                                <div class="bar-after">
+                                    <div class="bar-fill" style="width: 85%; background: linear-gradient(90deg, #2ecc71, #27ae60);">68 MPa</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- ========= 面板4: 诗与远方 (交互艺术) ========= -->
+        <section class="panel" id="panel4">
+            <div class="panel-header-modern">
+                <div class="header-left">
+                    <div class="icon-wrapper">
+                        <i class="fas fa-feather-alt"></i>
+                        <span class="icon-ring"></span>
+                    </div>
+                    <div class="title-wrapper">
+                        <h1>诗与远方 <span class="eng">POETRY & DISTANCE</span></h1>
+                        <div class="subtitle-group">
+                            <span class="sub-badge"><i class="fas fa-book-open"></i> 文学记忆</span>
+                            <span class="sub-badge"><i class="fas fa-palette"></i> 艺术创作</span>
+                            <span class="sub-badge"><i class="fas fa-heart"></i> 情感共鸣</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="live-indicator">
+                        <span class="pulse-dot"></span>
+                        <span>实时创作中</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 双栏主布局 -->
+            <div class="dual-grid-panel4">
+                
+                <!-- 左侧：文学长廊 -->
+                <div class="literature-card">
+                    <div class="card-header-poem">
+                        <div class="card-title">
+                            <i class="fas fa-scroll"></i>
+                            <h3>千年诗韵</h3>
+                        </div>
+                        <div class="poem-nav">
+                            <button class="poem-btn active" data-era="song"><i class="fas fa-clock"></i> 宋代</button>
+                            <button class="poem-btn" data-era="yuan"><i class="fas fa-history"></i> 元代</button>
+                            <button class="poem-btn" data-era="ming"><i class="fas fa-monument"></i> 明代</button>
+                            <button class="poem-btn" data-era="modern"><i class="fas fa-pen-fancy"></i> 现代</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 诗词展示区 -->
+                    <div class="poem-display-area">
+                        <div class="poem-slide active" id="songPoem">
+                            <!-- 宋代诗词 1: 蔡襄 -->
+                            <div class="poem-content">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge">宋</span>
+                                    <h4 class="poem-title">洛阳桥</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p>洛阳桥上望洛阳，</p>
+                                    <p>万里归心寄渺茫。</p>
+                                    <p>潮落潮生千古事，</p>
+                                    <p>云来云往几斜阳。</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 蔡襄</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-water"></i> 潮汐</span>
+                                        <span class="tag"><i class="fas fa-sun"></i> 夕阳</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 宋代诗词 2: 朱熹 -->
+                            <div class="poem-content">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge">宋</span>
+                                    <h4 class="poem-title">过洛阳桥</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p>洛阳桥下水悠悠，</p>
+                                    <p>千古英雄此逆流。</p>
+                                    <p>石筏浮沉波底月，</p>
+                                    <p>牡蛎固结浪中舟。</p>
+                                    <p>匠心独运惊天地，</p>
+                                    <p>匠作长存耀斗牛。</p>
+                                    <p>我欲因之问沧海，</p>
+                                    <p>人间何处觅封侯。</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 朱熹</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-ship"></i> 匠心</span>
+                                        <span class="tag"><i class="fas fa-mountain"></i> 咏史</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="poem-slide" id="yuanPoem">
+                            <!-- 元代诗词 1 -->
+                            <div class="poem-content">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge">元</span>
+                                    <h4 class="poem-title">题洛阳桥</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p>跨海长虹百丈高，</p>
+                                    <p>千年风雨未动摇。</p>
+                                    <p>潮声夜送渔舟远，</p>
+                                    <p>塔影朝迎客棹遥。</p>
+                                    <p>石像巍峨镇海口，</p>
+                                    <p>碑文斑驳记前朝。</p>
+                                    <p>登临莫问兴亡事，</p>
+                                    <p>且看江流自滔滔。</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 萨都剌</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-tower"></i> 怀古</span>
+                                        <span class="tag"><i class="fas fa-water"></i> 江流</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="poem-slide" id="mingPoem">
+                            <!-- 明代诗词 1 -->
+                            <div class="poem-content">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge">明</span>
+                                    <h4 class="poem-title">洛阳桥怀古</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p>万安桥上思无穷，</p>
+                                    <p>北宋遗踪在此中。</p>
+                                    <p>石筏浮运凭巧匠，</p>
+                                    <p>牡蛎固基赖神工。</p>
+                                    <p>潮生潮落千年月，</p>
+                                    <p>云卷云舒万里风。</p>
+                                    <p>今日登临怀古迹，</p>
+                                    <p>闽南形胜冠东南。</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 李贽</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-landmark"></i> 怀古</span>
+                                        <span class="tag"><i class="fas fa-star"></i> 匠心</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 明代诗词 2 -->
+                            <div class="poem-content">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge">明</span>
+                                    <h4 class="poem-title">过泉州洛阳桥</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p>洛阳江上水连天，</p>
+                                    <p>古渡头边泊客船。</p>
+                                    <p>桥锁蛟龙波底卧，</p>
+                                    <p>塔擎日月镜中悬。</p>
+                                    <p>渔歌互答惊鸥鹭，</p>
+                                    <p>商贾往来通市廛。</p>
+                                    <p>欲访先贤遗迹在，</p>
+                                    <p>满川烟雨正茫然。</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 黄克晦</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-cloud-rain"></i> 烟雨</span>
+                                        <span class="tag"><i class="fas fa-fish"></i> 渔歌</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="poem-slide" id="modernPoem">
+                            <!-- 现代诗词 1: 余光中 -->
+                            <div class="poem-content modern-style">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge modern">现代</span>
+                                    <h4 class="poem-title">乡愁</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p class="highlight">"多少人走过了洛阳桥</p>
+                                    <p class="highlight">多少船驶出了泉州湾"</p>
+                                    <p>—— 那是游子心中的方向</p>
+                                    <p>—— 那是闽南永远的故乡</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 余光中</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-home"></i> 乡愁</span>
+                                        <span class="tag"><i class="fas fa-ship"></i> 远航</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 现代诗词 2: 舒婷 -->
+                            <div class="poem-content modern-style">
+                                <div class="poem-header">
+                                    <span class="dynasty-badge modern">现代</span>
+                                    <h4 class="poem-title">致洛阳桥</h4>
+                                </div>
+                                <div class="poem-text">
+                                    <p>你是一首凝固的诗</p>
+                                    <p>写在泉州湾的碧波上</p>
+                                    <p>每一个桥墩都是韵脚</p>
+                                    <p>每一块石板都是诗行</p>
+                                    <p></p>
+                                    <p>潮水诵读着千年的平仄</p>
+                                    <p>海风吟唱着岁月的篇章</p>
+                                    <p>而我，只是一个虔诚的读者</p>
+                                    <p>在你的怀里寻找故乡</p>
+                                </div>
+                                <div class="poem-footer">
+                                    <span class="author-name"><i class="fas fa-user-edit"></i> 舒婷</span>
+                                    <div class="poem-tags">
+                                        <span class="tag"><i class="fas fa-book"></i> 抒情</span>
+                                        <span class="tag"><i class="fas fa-heart"></i> 故乡</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 诗人时间轴 -->
+                    <div class="poet-timeline">
+                        <h4 class="section-title"><i class="fas fa-users"></i> 与桥结缘的诗人</h4>
+                        <div class="timeline-scroll">
+                            <div class="poet-card" data-poet="caixiang">
+                                <div class="poet-avatar">
+                                    <i class="fas fa-user-circle"></i>
+                                </div>
+                                <div class="poet-info">
+                                    <span class="poet-name">蔡襄</span>
+                                    <span class="poet-era">北宋</span>
+                                </div>
+                                <p class="poet-desc">主持建造洛阳桥，留下千古绝唱</p>
+                            </div>
+                            <div class="poet-card" data-poet="zhuxi">
+                                <div class="poet-avatar">
+                                    <i class="fas fa-user-circle"></i>
+                                </div>
+                                <div class="poet-info">
+                                    <span class="poet-name">朱熹</span>
+                                    <span class="poet-era">南宋</span>
+                                </div>
+                                <p class="poet-desc">讲学泉州，咏叹桥梁奇迹</p>
+                            </div>
+                            <div class="poet-card" data-poet="lizhi">
+                                <div class="poet-avatar">
+                                    <i class="fas fa-user-circle"></i>
+                                </div>
+                                <div class="poet-info">
+                                    <span class="poet-name">李贽</span>
+                                    <span class="poet-era">明代</span>
+                                </div>
+                                <p class="poet-desc">思想家，赞美工匠智慧</p>
+                            </div>
+                            <div class="poet-card" data-poet="yuguangzhong">
+                                <div class="poet-avatar">
+                                    <i class="fas fa-user-circle"></i>
+                                </div>
+                                <div class="poet-info">
+                                    <span class="poet-name">余光中</span>
+                                    <span class="poet-era">现代</span>
+                                </div>
+                                <p class="poet-desc">乡愁诗人，传承文化记忆</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：互动艺术 -->
+                <div class="art-creation-card">
+                    <div class="card-header-art">
+                        <div class="card-title">
+                            <i class="fas fa-magic"></i>
+                            <h3>步数生画 · 数字艺术</h3>
+                        </div>
+                        <div class="art-tools">
+                            <button class="tool-btn" id="resetArtBtn" title="重置"><i class="fas fa-redo"></i></button>
+                            <button class="tool-btn" id="saveArtBtn" title="保存"><i class="fas fa-download"></i></button>
+                            <button class="tool-btn" id="shareArtBtn" title="分享"><i class="fas fa-share-alt"></i></button>
+                        </div>
+                    </div>
+                    
+                    <!-- 步数输入区（核心功能） -->
+                    <div class="step-input-section">
+                        <div class="step-display">
+                            <div class="step-icon">
+                                <i class="fas fa-shoe-prints"></i>
+                            </div>
+                            <div class="step-value">
+                                <span id="currentStepValue">560</span>
+                                <small>步</small>
+                            </div>
+                            <div class="step-label">您已走过洛阳桥</div>
+                        </div>
+                        
+                        <div class="step-slider-container">
+                            <input type="range" min="0" max="1060" value="560" id="stepSlider" class="custom-slider">
+                            <div class="slider-markers">
+                                <span>0</span>
+                                <span>265</span>
+                                <span>530</span>
+                                <span>795</span>
+                                <span>1060</span>
+                            </div>
+                        </div>
+                        
+                        <div class="step-meaning">
+                            <i class="fas fa-info-circle"></i>
+                            <span id="stepMeaningText">560 步 = 人生的中途，承前启后</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 图片轮播画廊 -->
+                    <div class="gallery-section">
+                        <div class="bridge-gallery" id="bridgeGallery">
+                            <div class="gallery-image-container">
+                                <img src="image/luoyq/1.jpg" id="currentGalleryImage" style="transition:opacity 0.3s">
+                                <div class="gallery-overlay">
+                                    <div class="gallery-info" style="transition:opacity 0.3s">
+                                        <span class="gallery-dynasty">宋代</span>
+                                        <h4 class="gallery-title">洛阳桥全景</h4>
+                                        <p class="gallery-desc">千年古桥的雄伟身姿，横跨洛阳江</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="gallery-controls">
+                                <button class="gallery-btn prev-btn"><i class="fas fa-chevron-left"></i></button>
+                                <div class="gallery-indicators" id="galleryIndicators"></div>
+                                <button class="gallery-btn next-btn"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                        
+                        <!-- 洛阳桥图片画廊视图（保留原有功能） -->
+                        <div class="impression-view" id="galleryView" style="display: none;">
+                            <div class="bridge-gallery" id="bridgeGallery">
+                                <div class="gallery-image-container">
+                                    <img src="image/luoyq/1.jpg" id="currentGalleryImage" style="transition:opacity 0.3s">
+                                    <div class="gallery-overlay">
+                                        <div class="gallery-info" style="transition:opacity 0.3s">
+                                            <span class="gallery-dynasty">宋代</span>
+                                            <h4 class="gallery-title">洛阳桥全景</h4>
+                                            <p class="gallery-desc">千年古桥的雄伟身姿，横跨洛阳江</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="gallery-controls">
+                                    <button class="gallery-btn prev-btn"><i class="fas fa-chevron-left"></i></button>
+                                    <div class="gallery-indicators" id="galleryIndicators"></div>
+                                    <button class="gallery-btn next-btn"><i class="fas fa-chevron-right"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 底部互动区 -->
+            <div class="bottom-interactive-row">
+                
+                <!-- 游客足迹滚动屏 -->
+                <div class="footprint-card">
+                    <div class="card-title-small">
+                        <i class="fas fa-globe-asia"></i>
+                        <span>游客足迹 · 来自世界各地</span>
+                    </div>
+                    <div class="footprint-scroll-screen">
+                        <div class="scroll-header">
+                            <div class="live-indicator">
+                                <span class="pulse-dot"></span>
+                                <span>实时接入中</span>
+                            </div>
+                            <div class="scroll-stats">
+                                <span class="stat-item-mini">
+                                    <i class="fas fa-users"></i>
+                                    <span id="onlineCount">2,160</span>
+                                    <small>在线</small>
+                                </span>
+                                <span class="stat-item-mini">
+                                    <i class="fas fa-globe"></i>
+                                    <span id="countryCount">89</span>
+                                    <small>国家</small>
+                                </span>
+                                <span class="stat-item-mini">
+                                    <i class="fas fa-chart-line"></i>
+                                    <span id="todayCount">15.6 万</span>
+                                    <small>今日</small>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="scroll-content" id="visitorScrollContent">
+                            <!-- 动态生成的访客记录 -->
+                        </div>
+                        <div class="scroll-footer">
+                            <marquee behavior="scroll" direction="left" scrollamount="3" id="footerMarquee">
+                                🌍 欢迎来到洛阳桥数字档案馆 · 千年古桥见证世界友谊 · 文化传承连接你我他
+                            </marquee>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 实时数据流 -->
+                <div class="live-data-card">
+                    <div class="card-title-small">
+                        <i class="fas fa-broadcast-tower"></i>
+                        <span>实时数据 · 洛阳桥此刻</span>
+                        <div class="live-indicator">
+                            <span class="pulse-dot"></span>
+                            <span>LIVE</span>
+                        </div>
+                    </div>
+                    <div class="data-stream" id="dataStreamContainer">
+                        <!-- 第一屏数据 -->
+                        <div class="stream-item" data-index="0">
+                            <i class="fas fa-water"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">泉州湾潮位</span>
+                                <span class="stream-value highlight">4.2m</span>
+                                <span class="stream-status good">适合浮运</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="1">
+                            <i class="fas fa-wind"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">风速风向</span>
+                                <span class="stream-value">东北风 3 级</span>
+                                <span class="stream-status good">适宜游览</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="2">
+                            <i class="fas fa-sun"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">天气温度</span>
+                                <span class="stream-value">26°C 晴</span>
+                                <span class="stream-status good">舒适宜人</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="3">
+                            <i class="fas fa-camera"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">今日拍照</span>
+                                <span class="stream-value">3,842 张</span>
+                                <span class="stream-status active">持续增加</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 第二屏数据（自动轮播） -->
+                        <div class="stream-item" data-index="4" style="display: none;">
+                            <i class="fas fa-cloud-moon"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">空气质量</span>
+                                <span class="stream-value">AQI 45</span>
+                                <span class="stream-status good">优</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="5" style="display: none;">
+                            <i class="fas fa-tint"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">相对湿度</span>
+                                <span class="stream-value">68%</span>
+                                <span class="stream-status good">舒适</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="6" style="display: none;">
+                            <i class="fas fa-eye"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">能见度</span>
+                                <span class="stream-value">12km</span>
+                                <span class="stream-status good">良好</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="7" style="display: none;">
+                            <i class="fas fa-thermometer-half"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">体感温度</span>
+                                <span class="stream-value">28°C</span>
+                                <span class="stream-status good">温暖</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 第三屏数据（自动轮播） -->
+                        <div class="stream-item" data-index="8" style="display: none;">
+                            <i class="fas fa-users"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">当前游客</span>
+                                <span class="stream-value highlight">1,286</span>
+                                <span class="stream-status active">人流适中</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="9" style="display: none;">
+                            <i class="fas fa-car"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">今日车流</span>
+                                <span class="stream-value">892</span>
+                                <span class="stream-status active">辆次</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="10" style="display: none;">
+                            <i class="fas fa-bell"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">古桥年龄</span>
+                                <span class="stream-value">915<span class="year-unit">年</span></span>
+                                <span class="stream-status good">千年古桥</span>
+                            </div>
+                        </div>
+                        <div class="stream-item" data-index="11" style="display: none;">
+                            <i class="fas fa-flag"></i>
+                            <div class="stream-info">
+                                <span class="stream-label">保护级别</span>
+                                <span class="stream-value">国保</span>
+                                <span class="stream-status good">首批世遗</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 轮播指示器 -->
+                    <div class="carousel-indicators" id="carouselIndicators">
+                        <span class="indicator-dot active" data-page="0"></span>
+                        <span class="indicator-dot" data-page="1"></span>
+                        <span class="indicator-dot" data-page="2"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 留言祝福墙 -->
+            <div class="wishing-wall-section">
+                <div class="wall-header">
+                    <h3><i class="fas fa-heart"></i> 祝福许愿墙</h3>
+                    <button class="add-wish-btn" id="addWishBtn"><i class="fas fa-plus"></i> 写下祝福</button>
+                </div>
+                <div class="wishes-container" id="wishesContainer">
+                    <!-- 动态生成的祝福卡片 -->
+                    <div class="wish-card">
+                        <div class="wish-content">愿洛阳桥永驻人间，传承千年文化</div>
+                        <div class="wish-footer">
+                            <span class="wish-from">📍 北京</span>
+                            <span class="wish-time">2 分钟前</span>
+                        </div>
+                    </div>
+                    <div class="wish-card">
+                        <div class="wish-content">带着孩子来感受古人智慧，太震撼了！</div>
+                        <div class="wish-footer">
+                            <span class="wish-from">📍 上海</span>
+                            <span class="wish-time">5 分钟前</span>
+                        </div>
+                    </div>
+                    <div class="wish-card">
+                        <div class="wish-content">乡愁是一枚小小的邮票，我在这头，故乡在那头</div>
+                        <div class="wish-footer">
+                            <span class="wish-from">📍 台湾</span>
+                            <span class="wish-time">12 分钟前</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- ========= 诗人详情模态框 ========= -->
+        <div class="poet-modal" id="poetModal">
+            <div class="poet-modal-overlay"></div>
+            <div class="poet-modal-content">
+                <button class="modal-close-btn" id="closePoetModal">
+                    <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="modal-body">
+                    <!-- 左侧：诗人画像 -->
+                    <div class="modal-left">
+                        <div class="poet-portrait">
+                            <div class="portrait-frame">
+                                <div class="portrait-placeholder" id="poetPortraitImage">
+                                    <i class="fas fa-user-circle"></i>
+                                </div>
+                                <div class="portrait-decoration"></div>
+                            </div>
+                            <div class="poet-name-large" id="modalPoetName">蔡襄</div>
+                            <div class="poet-era-badge" id="modalPoetEra">北宋</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧：诗人介绍 -->
+                    <div class="modal-right">
+                        <div class="poet-detail-content">
+                            <h2 class="poet-detail-title" id="modalPoetTitle">
+                                <i class="fas fa-feather-alt"></i>
+                                <span id="modalPoetFullName">蔡襄 · 洛阳桥建造者</span>
+                            </h2>
+                            
+                            <div class="poet-info-section">
+                                <h3><i class="fas fa-book-open"></i> 人物生平</h3>
+                                <p id="modalPoetBio">待加载...</p>
+                            </div>
+                            
+                            <div class="poet-info-section">
+                                <h3><i class="fas fa-landmark"></i> 与洛阳桥的渊源</h3>
+                                <p id="modalPoetBridgeStory">待加载...</p>
+                            </div>
+                            
+                            <div class="poet-info-section">
+                                <h3><i class="fas fa-scroll"></i> 代表作品</h3>
+                                <div class="representative-poems" id="modalPoetPoems">
+                                    <!-- 动态加载诗词 -->
+                                </div>
+                            </div>
+                            
+                            <div class="poet-info-section">
+                                <h3><i class="fas fa-lightbulb"></i> 历史评价</h3>
+                                <div class="historical-comments" id="modalPoetComments">
+                                    <!-- 动态加载评价 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 右侧浮动小面板 (世遗标识) -->
+    <div class="right-float">
+        <div class="unesco-badge">
+            <i class="fas fa-unicorn"></i> 世界遗产<br>泉州：宋元中国的世界海洋商贸中心
+        </div>
+        <div class="time-display" id="timeDisplay">2026-03-17 14:30</div>
+    </div>
+
+    <!-- 引入外部JavaScript文件 (所有交互逻辑) -->
+    <!-- 引入外部 JavaScript 文件 (所有交互逻辑) -->
+    <script src="js/poet-data.js"></script>
+    <script src="js/poet-modal.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/map-modules.js"></script>
+    <script src="js/footprint-override.js"></script>
+    <script src="js/weather-api.js"></script>
+    <!-- 石将军模型修复脚本 (必须在 main.js 之后加载) -->
+    <script src="js/statue-fix.js"></script>
+    
+    <!-- 洛阳桥画廊脚本 -->
+    <script>
+    // ==========================================
+    // 成就徽章系统
+    // ==========================================
+    const AchievementSystem = {
+        badges: [
+            { minSteps: 0, name: '初探古桥', icon: 'fa-seedling', desc: '开启探索之旅' },
+            { minSteps: 100, name: '漫步桥头', icon: 'fa-walking', desc: '初步了解古桥' },
+            { minSteps: 300, name: '半程之旅', icon: 'fa-route', desc: '走过一半路程' },
+            { minSteps: 530, name: '跨越全程', icon: 'fa-flag-checkered', desc: '完整穿越古桥' },
+            { minSteps: 700, name: '文化使者', icon: 'fa-star', desc: '深入体验文化' },
+            { minSteps: 900, name: '桥之守护者', icon: 'fa-crown', desc: '成为守护者' },
+            { minSteps: 1060, name: '千年传承者', icon: 'fa-trophy', desc: '传承千年文明' }
+        ],
+        
+        init() {
+            this.updateBadges(560); // 初始步数
+        },
+        
+        updateBadges(steps) {
+            const badgeItems = document.querySelectorAll('.badge-item');
+            let unlockedCount = 0;
+            
+            badgeItems.forEach((item, index) => {
+                const minSteps = this.badges[index].minSteps;
+                if (steps >= minSteps) {
+                    item.classList.remove('locked');
+                    item.classList.add('unlocked');
+                    unlockedCount++;
+                    
+                    // 添加解锁动画
+                    if (!item.dataset.animated) {
+                        item.style.animation = 'badgeUnlock 0.6s ease-out';
+                        item.dataset.animated = 'true';
+                    }
+                } else {
+                    item.classList.remove('unlocked');
+                    item.classList.add('locked');
+                    delete item.dataset.animated;
+                }
+            });
+            
+            // 更新计数
+            const countEl = document.getElementById('unlockedBadgeCount');
+            if (countEl) countEl.textContent = unlockedCount;
+        }
+    };
+    
+    // ==========================================
+    // 时光印记时间轴系统
+    // ==========================================
+    const TimelineImpression = {
+        canvas: null,
+        ctx: null,
+        animationId: null,
+        particles: [],
+        
+        // 历史事件节点（根据步数映射）
+        historicalEvents: [
+            { step: 0, year: 1053, event: '蔡襄主持建桥', color: '#b76e4b' },
+            { step: 106, year: 1059, event: '洛阳桥竣工', color: '#2e7d5e' },
+            { step: 212, year: 1138, event: '首次大修', color: '#4aa0b5' },
+            { step: 318, year: 1329, event: '元代重修', color: '#a3d0c0' },
+            { step: 424, year: 1467, event: '明代重建', color: '#e5c28e' },
+            { step: 530, year: 1932, event: '民国修缮', color: '#b76e4b' },
+            { step: 636, year: 1993, event: '全面修复', color: '#2e7d5e' },
+            { step: 742, year: 2021, event: '列入世遗', color: '#ffd700' },
+            { step: 848, year: 2026, event: '数字档案', color: '#4aa0b5' },
+            { step: 1060, year: '未来', event: '永续传承', color: '#a3d0c0' }
+        ],
+        
+        init() {
+            this.canvas = document.getElementById('timelineCanvas');
+            if (!this.canvas) return;
+            
+            this.ctx = this.canvas.getContext('2d');
+            this.createParticles();
+            this.render(560); // 初始渲染
+            
+            // 监听步数变化
+            const slider = document.getElementById('stepSlider');
+            if (slider) {
+                slider.addEventListener('input', (e) => {
+                    this.render(parseInt(e.target.value));
+                });
+            }
+        },
+        
+        createParticles() {
+            this.particles = [];
+            for (let i = 0; i < 50; i++) {
+                this.particles.push({
+                    x: Math.random() * this.canvas.width,
+                    y: Math.random() * this.canvas.height,
+                    size: Math.random() * 2 + 1,
+                    speedX: (Math.random() - 0.5) * 0.5,
+                    speedY: (Math.random() - 0.5) * 0.5,
+                    opacity: Math.random() * 0.5 + 0.2
+                });
+            }
+        },
+        
+        render(currentSteps) {
+            if (!this.ctx) return;
+            
+            const ctx = this.ctx;
+            const width = this.canvas.width;
+            const height = this.canvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 绘制背景渐变
+            const gradient = ctx.createLinearGradient(0, 0, width, height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制粒子背景
+            this.drawParticles(ctx);
+            
+            // 绘制时间轴主线
+            this.drawTimelineLine(ctx, width, height);
+            
+            // 绘制历史事件节点
+            this.drawEventNodes(ctx, width, height, currentSteps);
+            
+            // 绘制当前位置标记
+            this.drawCurrentPosition(ctx, width, height, currentSteps);
+            
+            // 更新描述文字
+            this.updateDescription(currentSteps);
+        },
+        
+        drawParticles(ctx) {
+            this.particles.forEach(particle => {
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(183, 110, 75, ${particle.opacity})`;
+                ctx.fill();
+                
+                // 更新位置
+                particle.x += particle.speedX;
+                particle.y += particle.speedY;
+                
+                // 边界检测
+                if (particle.x < 0 || particle.x > this.canvas.width) particle.speedX *= -1;
+                if (particle.y < 0 || particle.y > this.canvas.height) particle.speedY *= -1;
+            });
+        },
+        
+        drawTimelineLine(ctx, width, height) {
+            const margin = 50;
+            const lineY = height / 2;
+            
+            // 绘制主线
+            ctx.beginPath();
+            ctx.moveTo(margin, lineY);
+            ctx.lineTo(width - margin, lineY);
+            ctx.strokeStyle = 'rgba(183, 110, 75, 0.3)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 绘制刻度
+            for (let i = 0; i <= 10; i++) {
+                const x = margin + (width - 2 * margin) * (i / 10);
+                ctx.beginPath();
+                ctx.moveTo(x, lineY - 10);
+                ctx.lineTo(x, lineY + 10);
+                ctx.strokeStyle = 'rgba(183, 110, 75, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        },
+        
+        drawEventNodes(ctx, width, height, currentSteps) {
+            const margin = 50;
+            const lineY = height / 2;
+            
+            this.historicalEvents.forEach((event, index) => {
+                const x = margin + (width - 2 * margin) * (event.step / 1060);
+                const isPassed = currentSteps >= event.step;
+                
+                // 绘制节点圆点
+                ctx.beginPath();
+                ctx.arc(x, lineY, isPassed ? 8 : 5, 0, Math.PI * 2);
+                ctx.fillStyle = isPassed ? event.color : 'rgba(255, 255, 255, 0.3)';
+                ctx.fill();
+                
+                if (isPassed) {
+                    // 绘制光晕效果
+                    ctx.beginPath();
+                    ctx.arc(x, lineY, 12, 0, Math.PI * 2);
+                    ctx.fillStyle = event.color + '40';
+                    ctx.fill();
+                }
+                
+                // 绘制年份标签
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.fillStyle = isPassed ? '#fff' : 'rgba(255, 255, 255, 0.5)';
+                ctx.textAlign = 'center';
+                ctx.fillText(event.year.toString(), x, lineY - 20);
+            });
+        },
+        
+        drawCurrentPosition(ctx, width, height, currentSteps) {
+            const margin = 50;
+            const lineY = height / 2;
+            const x = margin + (width - 2 * margin) * (currentSteps / 1060);
+            
+            // 绘制当前位置标记
+            ctx.beginPath();
+            ctx.arc(x, lineY, 10, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffd700';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 绘制脉冲动画环
+            const pulseRadius = 15 + Math.sin(Date.now() / 200) * 3;
+            ctx.beginPath();
+            ctx.arc(x, lineY, pulseRadius, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 绘制步数标签
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillStyle = '#ffd700';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${currentSteps} 步`, x, lineY + 35);
+        },
+        
+        updateDescription(currentSteps) {
+            const descEl = document.getElementById('timelineDescText');
+            if (!descEl) return;
+            
+            // 找到当前步数对应的历史阶段
+            let currentEvent = this.historicalEvents[0];
+            let nextEvent = this.historicalEvents[1];
+            
+            for (let i = 0; i < this.historicalEvents.length - 1; i++) {
+                if (currentSteps >= this.historicalEvents[i].step && 
+                    currentSteps < this.historicalEvents[i + 1].step) {
+                    currentEvent = this.historicalEvents[i];
+                    nextEvent = this.historicalEvents[i + 1];
+                    break;
+                }
+            }
+            
+            const progress = ((currentSteps - currentEvent.step) / (nextEvent.step - currentEvent.step) * 100).toFixed(0);
+            descEl.innerHTML = `您正处于 <strong>${currentEvent.year}</strong> 年"${currentEvent.event}"的历史节点，距离下一个里程碑"${nextEvent.event}"还有 <strong>${nextEvent.step - currentSteps}</strong> 步（进度 ${progress}%）。每一步都在书写历史！`;
+        }
+    };
+    
+    // ==========================================
+    // 标签切换系统
+    // ==========================================
+    const TabSwitcher = {
+        init() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const views = {
+                timeline: document.getElementById('timelineView'),
+                gallery: document.getElementById('galleryView')
+            };
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // 移除所有active类
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    Object.values(views).forEach(v => {
+                        if (v) v.style.display = 'none';
+                    });
+                    
+                    // 添加active类到当前标签
+                    btn.classList.add('active');
+                    const tabName = btn.dataset.tab;
+                    if (views[tabName]) {
+                        views[tabName].style.display = 'block';
+                        
+                        // 如果切换到时间轴视图，重新渲染
+                        if (tabName === 'timeline') {
+                            const slider = document.getElementById('stepSlider');
+                            if (slider) {
+                                TimelineImpression.render(parseInt(slider.value));
+                            }
+                        }
+                    }
+                });
+            });
+        }
+    };
+    
+    // ==========================================
+    // 更新原有的 BridgeGallery 以适配新结构
+    // ==========================================
+    const BridgeGallery = {
+        images: [
+            { url: 'image/luoyq/1.jpg', title: '洛阳桥全景', dynasty: '宋代', description: '千年古桥的雄伟身姿，横跨洛阳江' },
+            { url: 'image/luoyq/2.jpg', title: '桥墩细节', dynasty: '古代', description: '精妙的船形桥墩设计，历经千年风雨' },
+            { url: 'image/luoyq/3.jpg', title: '石塔守望', dynasty: '元代', description: '桥头石塔历经沧桑，见证历史变迁' },
+            { url: 'image/luoyq/4.jpg', title: '月色古桥', dynasty: '古今', description: '月夜下的诗意洛阳桥，宛如画卷' },
+            { url: 'image/luoyq/5.jpg', title: '海潮拍岸', dynasty: '自然', description: '泉州湾潮水轻抚桥基，生生不息' },
+            { url: 'image/luoyq/6.jpg', title: '行人如织', dynasty: '现代', description: '千年后依然人来人往，生机盎然' },
+            { url: 'image/luoyq/7.jpg', title: '古桥夕照', dynasty: '黄昏', description: '夕阳余晖映照古桥，岁月静好' }
+        ],
+        currentIndex: 0, timer: null,
+        
+        init() {
+            this.renderIndicators();
+            this.bindEvents();
+            this.startAutoPlay();
+        },
+        
+        renderIndicators() {
+            const indicators = document.getElementById('galleryIndicators');
+            if (!indicators) return;
+            
+            indicators.innerHTML = '';
+            this.images.forEach((_, index) => {
+                const dot = document.createElement('span');
+                dot.className = 'gallery-dot' + (index === 0 ? ' active' : '');
+                dot.dataset.index = index;
+                indicators.appendChild(dot);
+            });
+        },
+        
+        bindEvents() {
+            document.querySelector('.prev-btn')?.addEventListener('click', () => this.prev());
+            document.querySelector('.next-btn')?.addEventListener('click', () => this.next());
+            document.getElementById('galleryIndicators')?.addEventListener('click', e => {
+                if (e.target.classList.contains('gallery-dot')) {
+                    this.goTo(parseInt(e.target.dataset.index));
+                }
+            });
+            
+            const gallery = document.getElementById('bridgeGallery');
+            gallery?.addEventListener('mouseenter', () => this.stopAutoPlay());
+            gallery?.addEventListener('mouseleave', () => this.startAutoPlay());
+        },
+        
+        prev() {
+            this.currentIndex = (this.currentIndex - 1 + this.images.length) % this.images.length;
+            this.update();
+        },
+        
+        next() {
+            this.currentIndex = (this.currentIndex + 1) % this.images.length;
+            this.update();
+        },
+        
+        goTo(index) {
+            this.currentIndex = index;
+            this.update();
+        },
+        
+        update() {
+            const img = document.getElementById('currentGalleryImage');
+            const info = document.querySelector('#bridgeGallery .gallery-info');
+            const dots = document.querySelectorAll('#galleryIndicators .gallery-dot');
+            
+            if (!img) return;
+            
+            img.style.opacity = '0';
+            if (info) info.style.opacity = '0';
+            
+            setTimeout(() => {
+                img.src = this.images[this.currentIndex].url;
+                if (info) {
+                    info.querySelector('.gallery-dynasty').textContent = this.images[this.currentIndex].dynasty;
+                    info.querySelector('.gallery-title').textContent = this.images[this.currentIndex].title;
+                    info.querySelector('.gallery-desc').textContent = this.images[this.currentIndex].description;
+                }
+                img.style.opacity = '1';
+                if (info) info.style.opacity = '1';
+                
+                dots.forEach((dot, index) => {
+                    dot.classList.toggle('active', index === this.currentIndex);
+                });
+            }, 300);
+        },
+        
+        startAutoPlay() {
+            this.stopAutoPlay();
+            this.timer = setInterval(() => this.next(), 8000);
+        },
+        
+        stopAutoPlay() {
+            if (this.timer) clearInterval(this.timer);
+        }
+    };
+    
+    // ==========================================
+    // 初始化所有模块
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+        // 初始化成就徽章系统
+        AchievementSystem.init();
+        
+        // 初始化时光印记时间轴
+        TimelineImpression.init();
+        
+        // 初始化标签切换
+        TabSwitcher.init();
+        
+        // 初始化图片画廊
+        BridgeGallery.init();
+        
+        // 监听步数滑块变化，更新徽章和时间轴
+        const stepSlider = document.getElementById('stepSlider');
+        if (stepSlider) {
+            stepSlider.addEventListener('input', (e) => {
+                const steps = parseInt(e.target.value);
+                
+                // 更新显示值
+                document.getElementById('currentStepValue').textContent = steps;
+                
+                // 更新成就徽章
+                AchievementSystem.updateBadges(steps);
+                
+                // 更新步数含义文本
+                updateStepMeaning(steps);
+            });
+        }
+    });
+    
+    // 步数含义更新函数
+    function updateStepMeaning(steps) {
+        const meaningEl = document.getElementById('stepMeaningText');
+        if (!meaningEl) return;
+        
+        let meaning = '';
+        if (steps === 0) {
+            meaning = '0 步 = 起点，即将开启千年之旅';
+        } else if (steps < 100) {
+            meaning = `${steps} 步 = 初探古桥，感受历史气息`;
+        } else if (steps < 300) {
+            meaning = `${steps} 步 = 漫步桥头，品味宋元风华`;
+        } else if (steps < 530) {
+            meaning = `${steps} 步 = 半程之旅，承前启后`;
+        } else if (steps < 700) {
+            meaning = `${steps} 步 = 跨越全程，见证奇迹`;
+        } else if (steps < 900) {
+            meaning = `${steps} 步 = 文化使者，深度体验`;
+        } else if (steps < 1060) {
+            meaning = `${steps} 步 = 桥之守护者，致敬匠心`;
+        } else {
+            meaning = '1060 步 = 千年传承者，完美旅程！';
+        }
+        
+        meaningEl.textContent = meaning;
+    }
+    </script>
+    <script src="js/ai.js"></script>
+    <!-- 注意：样式完全分离在 style.css 中 -->
+</body>
+</html>
